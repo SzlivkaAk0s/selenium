@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8" />
+    <title>Webshop - Termékek</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<h1>Webshop - Termékek</h1>
+<nav>
+    <a href="index.html">Főoldal</a> |
+    <a href="products.html">Webshop</a> |
+    <a href="contacts.html">Kapcsolat</a>
+</nav>
+
+<h2>Termékek hozzáadása a kosárhoz</h2>
+<div>
+    <input type="text" class="TNev" id="termekNeve" placeholder="Termék neve" />
+    <input type="number" class="TAr" id="termekAr" placeholder="Ár" />
+    <button class="hozzaad" onclick="hozzaadTermek()">Hozzáadás</button>
+</div>
+
+<h2>Termékek listája</h2>
+<div id="termekLista"></div>
+
+
+<h2>Kosár</h2>
+<div id="kosar"></div>
+<button onclick="torolKosar()">Kosár ürítése</button>
+
+<script>
+    let termekek = [];
+    let kosar = [];
+
+    window.onload = () => {
+        if(localStorage.getItem('termekek')){
+            termekek = JSON.parse(localStorage.getItem('termekek'));
+        }
+        if(localStorage.getItem('kosar')){
+            kosar = JSON.parse(localStorage.getItem('kosar'));
+        }
+        megjelenitTermekek();
+        megjelenitKosar();
+    }
+
+    function hozzaadTermek() {
+        const nev = document.getElementById('termekNeve').value.trim();
+        const ar = parseFloat(document.getElementById('termekAr').value);
+        if(nev !== "" && !isNaN(ar) && ar > 0){
+            const ujTermek = { nev: nev, ar: ar };
+            termekek.push(ujTermek);
+            localStorage.setItem('termekek', JSON.stringify(termekek));
+            document.getElementById('termekNeve').value = "";
+            document.getElementById('termekAr').value = "";
+            megjelenitTermekek();
+        } else {
+            alert("Kérlek adj meg egy terméknevet és helyes árat!");
+        }
+    }
+
+    function megjelenitTermekek() {
+        const container = document.getElementById('termekLista');
+        container.innerHTML = "";
+        termekek.forEach((termek, index) => {
+            const div = document.createElement('div');
+            div.innerHTML = `
+                <strong>${termek.nev}</strong> - ${termek.ar.toFixed(2)} Ft
+                <input type="number" class="Mennyi" id="mennyiseg_${index}" min="1" value="1" style="width:60px; margin-left:10px;" />
+                <button class="kosarba" onclick="kosarbaTeszi(${index})">Kosárba</button>
+                <button class="torles" onclick="torolTermek(${index})" style="margin-left:10px;">Töröl</button>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    function kosarbaTeszi(index) {
+        const mennyisegInput = document.getElementById(`mennyiseg_${index}`);
+        const mennyiseg = parseInt(mennyisegInput.value);
+        if(isNaN(mennyiseg) || mennyiseg < 1){
+            alert("Kérlek adj meg érvényes darabszámot!");
+            return;
+        }
+        const termek = termekek[index];
+        const m = kosar.find(p => p.nev === termek.nev);
+        if(m){
+            m.db += mennyiseg;
+        } else {
+            kosar.push({ nev: termek.nev, ar: termek.ar, db: mennyiseg });
+        }
+        localStorage.setItem('kosar', JSON.stringify(kosar));
+        megjelenitKosar();
+    }
+
+    function megjelenitKosar() {
+        const container = document.getElementById('kosar');
+        container.innerHTML = "";
+        let osszeg = 0;
+
+        if(kosar.length === 0){
+            container.innerHTML = "<p>A kosár üres.</p>";
+            return;
+        }
+
+        kosar.forEach((termek, index) => {
+            const arOssz = termek.ar * termek.db;
+            osszeg += arOssz;
+            const sor = document.createElement('div');
+            sor.innerHTML = `
+                ${termek.nev} - ${termek.ar.toFixed(2)} Ft x ${termek.db} = ${arOssz.toFixed(2)} Ft
+                <button class="kosarTorol" onclick="torolTermekKozarban(${index})">Töröl</button>
+            `;
+            container.appendChild(sor);
+        });
+        const osszegElem = document.createElement('p');
+        osszegElem.innerHTML = `<strong>Összesen: ${osszeg.toFixed(2)} Ft</strong>`;
+        container.appendChild(osszegElem);
+    }
+
+    function torolTermekKozarban(index) {
+        kosar.splice(index, 1);
+        localStorage.setItem('kosar', JSON.stringify(kosar));
+        megjelenitKosar();
+    }
+
+    function torolKosar() {
+        kosar = [];
+        localStorage.removeItem('kosar');
+        megjelenitKosar();
+    }
+
+    function torolTermek(index) {
+        termekek.splice(index, 1);
+        localStorage.setItem('termekek', JSON.stringify(termekek));
+        megjelenitTermekek();
+    }
+</script>
+</body>
+</html>
